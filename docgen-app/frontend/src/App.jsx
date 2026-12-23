@@ -2,7 +2,7 @@
  * App.jsx - Componente principal do DocGen
  * Interface split-view com Monaco Editor e preview em tempo real
  */
-import { useState, useCallback, useRef } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import Editor from '@monaco-editor/react'
 
 // ----------------------------------------------------------------
@@ -95,9 +95,35 @@ blockquote {
 const API_URL = 'http://localhost:8000/generate-pdf'
 
 // ----------------------------------------------------------------
+// Tema: acompanha o claro ou escuro do sistema, inclusive no editor
+// ----------------------------------------------------------------
+const temaEscuro = window.matchMedia('(prefers-color-scheme: dark)')
+
+function useTemaEscuro() {
+  const [escuro, setEscuro] = useState(temaEscuro.matches)
+  useEffect(() => {
+    const mudar = (evento) => setEscuro(evento.matches)
+    temaEscuro.addEventListener('change', mudar)
+    return () => temaEscuro.removeEventListener('change', mudar)
+  }, [])
+  return escuro
+}
+
+function definirTemas(monaco) {
+  monaco.editor.defineTheme('docgen-escuro', {
+    base: 'vs-dark', inherit: true, rules: [], colors: { 'editor.background': '#171717' },
+  })
+  monaco.editor.defineTheme('docgen-claro', {
+    base: 'vs', inherit: true, rules: [], colors: { 'editor.background': '#f3f3f1' },
+  })
+}
+
+// ----------------------------------------------------------------
 // Componente principal
 // ----------------------------------------------------------------
 export default function App() {
+  const escuro = useTemaEscuro()
+
   // Estado dos editores
   const [html, setHtml]       = useState(INITIAL_HTML)
   const [css, setCss]         = useState(INITIAL_CSS)
@@ -181,45 +207,37 @@ export default function App() {
   }, [html, css])
 
   return (
-    <div className="flex flex-col h-screen bg-[#0f1117] text-slate-200 select-none">
+    <div className="flex flex-col h-screen bg-fundo text-tinta select-none">
 
       {/* ============================================================
           HEADER
       ============================================================ */}
-      <header className="flex items-center justify-between px-5 py-3 border-b border-[#2a2d3e] bg-[#1a1d27] shrink-0 z-10">
+      <header className="flex items-center justify-between px-5 py-3 bg-fundo shrink-0 z-10">
         {/* Logo */}
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
-            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
-          <span className="font-semibold text-base tracking-tight">
-            Doc<span className="text-blue-400">Gen</span>
-          </span>
-          <span className="hidden sm:inline text-xs text-slate-500 border border-[#2a2d3e] px-2 py-0.5 rounded-full ml-1">
+          <h1 className="text-2xl font-bold tracking-tight">DocGen</h1>
+          <span className="hidden sm:inline text-sm font-semibold text-suave bg-bloco px-3 py-1 rounded-full ml-1">
             MVP
           </span>
         </div>
 
         {/* Controles centrais */}
-        <div className="hidden md:flex items-center gap-1 text-xs text-slate-500">
-          <svg className="w-3 h-3 text-green-400" fill="currentColor" viewBox="0 0 8 8">
+        <div className="hidden md:flex items-center gap-1.5 text-sm font-semibold text-suave">
+          <svg className="w-3 h-3 text-bom" fill="currentColor" viewBox="0 0 8 8">
             <circle cx="4" cy="4" r="3" />
           </svg>
-          Preview ao vivo
+          Prévia ao vivo
         </div>
 
         {/* Botão Exportar */}
         <div className="flex items-center gap-3">
           {exportError && (
-            <span className="text-red-400 text-xs max-w-[240px] truncate" title={exportError}>
-              ⚠ {exportError}
+            <span className="text-atraso text-sm font-semibold max-w-[240px] truncate" title={exportError}>
+              {exportError}
             </span>
           )}
           {exportSuccess && (
-            <span className="text-green-400 text-xs">✓ PDF baixado!</span>
+            <span className="text-bom text-sm font-semibold">PDF baixado</span>
           )}
 
           <button
@@ -227,11 +245,11 @@ export default function App() {
             onClick={handleExport}
             disabled={exporting}
             className={`
-              flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium
-              transition-all duration-200 shadow-lg
+              flex items-center gap-2 min-h-[48px] px-5 rounded-2xl text-base font-bold bg-violeta text-white
+              transition-colors duration-150
               ${exporting
-                ? 'bg-blue-700 cursor-not-allowed opacity-70'
-                : 'bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 hover:shadow-blue-500/25 active:scale-95'
+                ? 'cursor-not-allowed opacity-70'
+                : 'hover:bg-violeta-forte active:scale-95'
               }
             `}
           >
@@ -260,42 +278,40 @@ export default function App() {
       {/* ============================================================
           SPLIT VIEW PRINCIPAL
       ============================================================ */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 flex-col gap-2.5 overflow-hidden px-3 md:flex-row md:px-5">
 
         {/* ---- PAINEL ESQUERDO: Editores ---- */}
-        <div className="flex flex-col w-1/2 border-r border-[#2a2d3e] overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-bloco">
 
           {/* Abas HTML / CSS */}
-          <div className="flex items-center bg-[#1a1d27] border-b border-[#2a2d3e] shrink-0">
+          <div className="flex items-center gap-1.5 p-2.5 shrink-0">
             <TabButton
               id="tab-html"
               label="HTML"
               icon={
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                     d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
                 </svg>
               }
               active={activeTab === 'html'}
               onClick={() => setActiveTab('html')}
-              color="blue"
             />
             <TabButton
               id="tab-css"
               label="CSS"
               icon={
-                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                     d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
                 </svg>
               }
               active={activeTab === 'css'}
               onClick={() => setActiveTab('css')}
-              color="indigo"
             />
 
             {/* contador de linhas */}
-            <div className="ml-auto px-4 text-xs text-slate-600 hidden sm:block">
+            <div className="ml-auto px-3 text-sm text-suave hidden sm:block">
               {activeTab === 'html'
                 ? `${html.split('\n').length} linhas`
                 : `${css.split('\n').length} linhas`}
@@ -307,11 +323,12 @@ export default function App() {
             <Editor
               height="100%"
               defaultLanguage="html"
-              theme="vs-dark"
+              theme={escuro ? 'docgen-escuro' : 'docgen-claro'}
+              beforeMount={definirTemas}
               value={html}
               onChange={(val) => setHtml(val ?? '')}
               options={{
-                fontSize: 13,
+                fontSize: 14,
                 fontFamily: "'Fira Code', 'Cascadia Code', Consolas, monospace",
                 fontLigatures: true,
                 minimap: { enabled: false },
@@ -332,11 +349,12 @@ export default function App() {
             <Editor
               height="100%"
               defaultLanguage="css"
-              theme="vs-dark"
+              theme={escuro ? 'docgen-escuro' : 'docgen-claro'}
+              beforeMount={definirTemas}
               value={css}
               onChange={(val) => setCss(val ?? '')}
               options={{
-                fontSize: 13,
+                fontSize: 14,
                 fontFamily: "'Fira Code', 'Cascadia Code', Consolas, monospace",
                 fontLigatures: true,
                 minimap: { enabled: false },
@@ -354,41 +372,39 @@ export default function App() {
         </div>
 
         {/* ---- PAINEL DIREITO: Live Preview ---- */}
-        <div className="flex flex-col w-1/2 overflow-hidden bg-[#e8eaf0]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl bg-bloco">
           {/* Barra do preview */}
-          <div className="flex items-center justify-between px-4 py-2 bg-[#1a1d27] border-b border-[#2a2d3e] shrink-0">
-            <div className="flex items-center gap-2 text-xs text-slate-400">
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="flex items-center justify-between min-h-[64px] px-5 shrink-0">
+            <div className="flex items-center gap-2 text-base font-bold">
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                   d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
               </svg>
-              Live Preview
+              Prévia
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-600">
-              <div className="w-2.5 h-2.5 rounded-full bg-red-500 opacity-60" />
-              <div className="w-2.5 h-2.5 rounded-full bg-yellow-500 opacity-60" />
-              <div className="w-2.5 h-2.5 rounded-full bg-green-500 opacity-60" />
-              <span className="ml-2 hidden sm:inline">documento.pdf</span>
+            <div className="flex items-center gap-1.5 text-sm text-suave">
+              <span className="hidden sm:inline">documento.pdf</span>
             </div>
           </div>
 
           {/* iframe do preview A4 */}
-          <div className="flex-1 overflow-auto bg-[#64748b] flex justify-center py-6 px-4">
+          <div className="flex-1 overflow-auto bg-mesa flex p-5">
             <div
               style={{
                 width: '794px',           /* ~A4 em 96 dpi */
                 minHeight: '1123px',      /* A4 altura */
                 flexShrink: 0,
-                boxShadow: '0 8px 40px rgba(0,0,0,0.45)',
-                borderRadius: '2px',
+                margin: '0 auto',
+                borderRadius: '6px',
+                overflow: 'hidden',
               }}
             >
               <iframe
                 ref={iframeRef}
                 id="preview-iframe"
-                title="Live Preview"
+                title="Prévia do documento"
                 srcDoc={previewDoc}
                 className="preview-frame"
                 style={{ width: '100%', height: '100%', minHeight: '1123px', border: 'none' }}
@@ -402,14 +418,13 @@ export default function App() {
       {/* ============================================================
           STATUSBAR
       ============================================================ */}
-      <div className="flex items-center justify-between px-4 py-1.5 bg-[#1a1d27] border-t border-[#2a2d3e] shrink-0">
-        <div className="flex items-center gap-4 text-xs text-slate-600">
+      <div className="flex items-center justify-between px-5 py-2.5 shrink-0">
+        <div className="flex items-center gap-4 text-sm text-suave">
           <span>DocGen v1.0</span>
-          <span className="hidden sm:inline">·</span>
-          <span className="hidden sm:inline">WeasyPrint backend</span>
+          <span className="hidden sm:inline">PDF feito com WeasyPrint</span>
         </div>
-        <div className="text-xs text-slate-600">
-          A4 · 96 dpi preview
+        <div className="text-sm text-suave">
+          Folha A4
         </div>
       </div>
 
@@ -420,21 +435,16 @@ export default function App() {
 // ----------------------------------------------------------------
 // Componente auxiliar: botão de aba
 // ----------------------------------------------------------------
-function TabButton({ id, label, icon, active, onClick, color }) {
-  const activeColors = {
-    blue:   'border-blue-500 text-blue-400 bg-[#0f1117]',
-    indigo: 'border-indigo-500 text-indigo-400 bg-[#0f1117]',
-  }
-  const inactiveStyle = 'border-transparent text-slate-500 hover:text-slate-300 hover:bg-[#0f1117]/40'
-
+function TabButton({ id, label, icon, active, onClick }) {
   return (
     <button
       id={id}
       onClick={onClick}
+      aria-pressed={active}
       className={`
-        flex items-center gap-1.5 px-4 py-2.5 text-xs font-medium
-        border-b-2 transition-all duration-150
-        ${active ? activeColors[color] : inactiveStyle}
+        flex items-center gap-1.5 min-h-[44px] px-4 rounded-2xl text-base font-bold
+        transition-colors duration-150
+        ${active ? 'bg-tinta text-fundo' : 'text-suave hover:text-tinta'}
       `}
     >
       {icon}
