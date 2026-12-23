@@ -172,10 +172,8 @@ def blocked_url_fetcher(url: str, timeout=None):
 def _render_pdf(full_html: str) -> bytes:
     """Renderiza o HTML em PDF usando WeasyPrint."""
     pdf_buffer = io.BytesIO()
-    weasyprint.HTML(string=full_html).write_pdf(
-        pdf_buffer,
-        url_fetcher=blocked_url_fetcher,
-    )
+    # O bloqueio só vale quando é passado aqui; em write_pdf ele é ignorado.
+    weasyprint.HTML(string=full_html, url_fetcher=blocked_url_fetcher).write_pdf(pdf_buffer)
     return pdf_buffer.getvalue()
 
 # -------------------------------------------------------------------
