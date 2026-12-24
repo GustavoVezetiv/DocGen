@@ -92,7 +92,7 @@ blockquote {
 // ----------------------------------------------------------------
 // Constante da URL da API
 // ----------------------------------------------------------------
-const API_URL = 'http://localhost:8000/generate-pdf'
+const API_URL = import.meta.env.DEV ? 'http://localhost:8000/generate-pdf' : '/generate-pdf'
 
 // ----------------------------------------------------------------
 // Tema: acompanha o claro ou escuro do sistema, inclusive no editor

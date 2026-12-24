@@ -27,6 +27,10 @@
 
 ---
 
+## No ar
+
+https://docgen.vezetiv.dev abre o editor (`docgen-app/frontend`) e gera o PDF em `/generate-pdf` (`docgen-app/backend`, em container, porque o WeasyPrint depende de bibliotecas do sistema). Os dois ficam no mesmo projeto da Vercel, descritos em `vercel.json`. O endereço é público: aceita até 300 mil caracteres por documento e não busca imagens nem arquivos externos.
+
 ## Setup & Execução
 
 ### 1. Criar ambiente virtual (opcional mas recomendado)

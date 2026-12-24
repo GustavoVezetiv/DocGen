@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "tela": { "root": "docgen-app/frontend/", "framework": "vite" },
+    "pdf": { "runtime": "container", "root": "docgen-app/backend/", "entrypoint": "Dockerfile" }
+  },
+  "rewrites": [
+    { "source": "/generate-pdf", "destination": { "service": "pdf" } },
+    { "source": "/health", "destination": { "service": "pdf" } },
+    { "source": "/(.*)", "destination": { "service": "tela" } }
+  ]
+}
