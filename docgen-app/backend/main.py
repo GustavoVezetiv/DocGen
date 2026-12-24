@@ -159,6 +159,9 @@ class DocumentRequest(BaseModel):
     html: str
     css: str = ""
 
+# O endereço é público: um documento enorme ocuparia o servidor inteiro.
+MAX_CHARS = 300_000
+
 # -------------------------------------------------------------------
 # url_fetcher bloqueado por segurança (impede acesso a recursos externos)
 # -------------------------------------------------------------------
@@ -185,6 +188,9 @@ async def generate_pdf(request: DocumentRequest):
     Recebe HTML + CSS do usuário, sanitiza, compila com WeasyPrint
     e retorna o PDF como download.
     """
+    if len(request.html) + len(request.css) > MAX_CHARS:
+        raise HTTPException(status_code=413, detail="Documento grande demais. O limite é de 300 mil caracteres.")
+
     # 1. Sanitiza o HTML para remover scripts maliciosos
     clean_html = bleach.clean(
         request.html,
@@ -211,9 +217,9 @@ async def generate_pdf(request: DocumentRequest):
     try:
         # 3. Executa o WeasyPrint em thread separada para não bloquear o loop assíncrono
         pdf_bytes = await asyncio.to_thread(_render_pdf, full_html)
-    except Exception as exc:
+    except Exception:
         logger.exception("Erro ao gerar PDF")
-        raise HTTPException(status_code=500, detail=f"Erro na geração do PDF: {exc}")
+        raise HTTPException(status_code=500, detail="Não foi possível gerar o PDF. Confira o HTML e o CSS.")
 
     # 4. Retorna o PDF binário como streaming response
     return StreamingResponse(
